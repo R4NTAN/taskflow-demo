@@ -1,106 +1,80 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import AppTabbar from '../components/AppTabbar.vue'
 import TaskCard from '../components/TaskCard.vue'
 import TaskDetails from '../components/TaskDetails.vue'
 import TaskForm from '../components/TaskForm.vue'
 import TaskListControls from '../components/TaskListControls.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
-import {
-  taskState,
-  addTask,
-  updateTask,
-  deleteTask,
-  setTaskStatus,
-  setTaskPriority,
-} from '../store/tasks'
+import { useTasksStore } from '../store/tasks'
+import { useProjectsStore } from '../store/projects'
 import '../css/task-components.css'
 import '../css/task-form.css'
 import '../css/task-list.css'
 
-const searchText = ref('')
-const selectedStatus = ref('all')
-const selectedPriority = ref('all')
-const sortOrder = ref('newest')
-const onlyActive = ref(false)
+const taskStore = useTasksStore()
+const projectStore = useProjectsStore()
 
+// Для деструктуризації реактивного стану й getters використовуємо storeToRefs().
+const {
+  tasks,
+  visibleTasks,
+  searchText,
+  selectedStatus,
+  selectedPriority,
+  selectedProject,
+  sortOrder,
+  onlyActive,
+  onlyWithoutDue,
+} = storeToRefs(taskStore)
+const { projects, projectStats } = storeToRefs(projectStore)
+
+// Локальний стан: іншим сторінкам він не потрібен.
 const showForm = ref(false)
 const editingId = ref(null)
 const formAnchor = ref(null)
 const feedback = ref('')
 const selectedId = ref(null)
-const deletingId = ref(null)
+const newProjectTitle = ref('')
+const newProjectError = ref('')
+// Діалог підтвердження: { kind: 'delete' | 'start', id }
+const pendingAction = ref(null)
 
-const editingTask = computed(
-  () => taskState.tasks.find((task) => task.id === editingId.value) ?? null,
-)
-const selectedTask = computed(
-  () => taskState.tasks.find((task) => task.id === selectedId.value) ?? null,
-)
-const deletingTask = computed(
-  () => taskState.tasks.find((task) => task.id === deletingId.value) ?? null,
-)
-const existingTitles = computed(() => taskState.tasks.map((task) => task.title))
+const editingTask = computed(() =>
+  tasks.value.find((task) => task.id === editingId.value) ?? null)
+const selectedTask = computed(() =>
+  tasks.value.find((task) => task.id === selectedId.value) ?? null)
+const existingTitles = computed(() => tasks.value.map((task) => task.title))
 
-const visibleTasks = computed(() => {
-  const term = searchText.value.trim().toLocaleLowerCase('uk-UA')
-  const priorityWeight = { high: 3, medium: 2, low: 1 }
-  const statusWeight = { progress: 1, todo: 2, done: 3 }
-
-  // filter() створює новий масив: вихідний стан не змінюється.
-  const result = taskState.tasks.filter((task) => {
-    const matchesText = !term ||
-      `${task.title} ${task.description ?? ''}`.toLocaleLowerCase('uk-UA').includes(term)
-    const matchesStatus =
-      selectedStatus.value === 'all' || task.status === selectedStatus.value
-    const matchesPriority =
-      selectedPriority.value === 'all' || task.priority === selectedPriority.value
-    const matchesActive = !onlyActive.value || task.status !== 'done'
-    return matchesText && matchesStatus && matchesPriority && matchesActive
-  })
-
-  // Сортуємо лише копію, щоб не змінювати taskState.tasks.
-  return result.sort((a, b) => {
-    if (sortOrder.value === 'title') {
-      return a.title.localeCompare(b.title, 'uk-UA') || a.id - b.id
-    }
-    if (sortOrder.value === 'priority') {
-      return priorityWeight[b.priority] - priorityWeight[a.priority] || b.id - a.id
-    }
-    if (sortOrder.value === 'dueDate') {
-      // Порожні дати завжди після заповнених.
-      const first = a.dueDate || '9999-12-31'
-      const second = b.dueDate || '9999-12-31'
-      return first.localeCompare(second) || b.id - a.id
-    }
-    if (sortOrder.value === 'dueDateDesc') {
-      // Зворотний порядок, але порожні дати так само наприкінці.
-      if (!a.dueDate && !b.dueDate) return b.id - a.id
-      if (!a.dueDate) return 1
-      if (!b.dueDate) return -1
-      return b.dueDate.localeCompare(a.dueDate) || b.id - a.id
-    }
-    if (sortOrder.value === 'status') {
-      return statusWeight[a.status] - statusWeight[b.status] || b.id - a.id
-    }
-    return b.id - a.id
-  })
-})
-
-// Додаткове завдання 3: частка виконаних серед знайдених.
 const visibleDonePercent = computed(() => {
   if (!visibleTasks.value.length) return 0
   const done = visibleTasks.value.filter((task) => task.status === 'done').length
   return Math.round((done / visibleTasks.value.length) * 100)
 })
 
-function resetFilters() {
-  searchText.value = ''
-  selectedStatus.value = 'all'
-  selectedPriority.value = 'all'
-  sortOrder.value = 'newest'
-  onlyActive.value = false
-}
+const currentProject = computed(() =>
+  projectStats.value.find((project) => project.id === selectedProject.value) ?? null)
+const plannedInProject = computed(() => tasks.value.filter((task) =>
+  task.projectId === selectedProject.value && task.status === 'todo').length)
+
+const dialog = computed(() => {
+  const action = pendingAction.value
+  if (!action) return null
+  if (action.kind === 'delete') {
+    const task = tasks.value.find((item) => item.id === action.id)
+    return task && {
+      title: 'Видалити завдання?',
+      message: `Завдання «${task.title}» буде видалено. Дію не можна скасувати.`,
+      confirmText: 'Видалити',
+    }
+  }
+  return currentProject.value && {
+    title: 'Взяти завдання проєкту в роботу?',
+    message: `${plannedInProject.value} запланованих завдань проєкту «${currentProject.value.title}» отримають статус «У роботі».`,
+    confirmText: 'Взяти в роботу',
+  }
+})
 
 async function scrollToForm() {
   await nextTick()
@@ -126,38 +100,56 @@ function cancelForm() {
   showForm.value = false
 }
 
-function saveTask(data) {
+function saveTask(values) {
   const isEditing = editingId.value !== null
   const saved = isEditing
-    ? updateTask({ id: editingId.value, ...data })
-    : addTask(data)
+    ? taskStore.updateTask({ id: editingId.value, ...values })
+    : taskStore.addTask(values)
 
   if (!saved) {
     feedback.value = 'Не вдалося зберегти завдання. Перевірте дані форми.'
     return
   }
-
   feedback.value = isEditing
     ? `Завдання «${saved.title}» оновлено.`
     : `Завдання «${saved.title}» створено.`
   cancelForm()
-  resetFilters()
 }
 
-// Видалення: спершу запит підтвердження, потім виклик сховища.
 function handleDelete(id) {
-  if (!taskState.tasks.some((task) => task.id === id)) return
-  deletingId.value = id
+  if (tasks.value.some((task) => task.id === Number(id))) {
+    pendingAction.value = { kind: 'delete', id: Number(id) }
+  }
 }
 
-function confirmDelete() {
-  const task = deletingTask.value
-  const id = deletingId.value
-  deletingId.value = null
-  if (!task || !deleteTask(id)) return
-  if (editingId.value === id) cancelForm()
-  if (selectedId.value === id) selectedId.value = null
-  feedback.value = `Завдання «${task.title}» видалено.`
+function confirmAction() {
+  const action = pendingAction.value
+  pendingAction.value = null
+  if (!action) return
+
+  if (action.kind === 'delete') {
+    const task = tasks.value.find((item) => item.id === action.id)
+    if (!task || !taskStore.deleteTask(action.id)) return
+    if (editingId.value === action.id) cancelForm()
+    if (selectedId.value === action.id) selectedId.value = null
+    feedback.value = `Завдання «${task.title}» видалено.`
+    return
+  }
+
+  const changed = taskStore.startProjectTasks(selectedProject.value)
+  feedback.value = `У роботу взято завдань: ${changed}.`
+}
+
+function createProject() {
+  const project = projectStore.addProject(newProjectTitle.value)
+  if (!project) {
+    newProjectError.value = 'Назва: 3–40 символів. Не повторюйте назви проєктів.'
+    return
+  }
+  newProjectTitle.value = ''
+  newProjectError.value = ''
+  selectedProject.value = project.id
+  feedback.value = `Проєкт «${project.title}» створено.`
 }
 </script>
 
@@ -167,8 +159,8 @@ function confirmDelete() {
     <div class="tf3-container">
       <section class="tf3-hero">
         <div class="tf3-eyebrow">TASKFLOW / TASK MANAGER</div>
-        <h1>Керування завданнями</h1>
-        <p>Створюйте, редагуйте, знаходьте, сортуйте та видаляйте завдання.</p>
+        <h1>Керування завданнями і проєктами</h1>
+        <p>Pinia забезпечує спільний стан між вкладками без перезавантаження.</p>
         <button type="button" class="tf5-btn tf5-btn--primary tf5-new" @click="startCreate">
           + Додати завдання
         </button>
@@ -176,9 +168,42 @@ function confirmDelete() {
 
       <p v-if="feedback" class="tf4-feedback" role="status">{{ feedback }}</p>
 
+      <section class="tf5-panel tf6-project-panel" aria-label="Проєкти">
+        <h2>Мої проєкти</h2>
+        <div class="tf6-project-list">
+          <span v-for="project in projectStats" :key="project.id" class="tf6-project-pill"
+            :class="{ 'is-active': selectedProject === project.id }">
+            {{ project.title }} <strong>{{ project.taskCount }}</strong>
+          </span>
+        </div>
+        <form class="tf6-project-form" @submit.prevent="createProject">
+          <label>
+            Назва нового проєкту
+            <input
+              v-model="newProjectTitle"
+              type="text"
+              maxlength="40"
+              placeholder="Наприклад: Лабораторні"
+              :aria-invalid="!!newProjectError"
+              aria-describedby="tf6-project-error"
+              @input="newProjectError = ''"
+            />
+          </label>
+          <button type="submit" class="tf5-btn tf5-btn--primary">Створити проєкт</button>
+        </form>
+        <p v-if="newProjectError" id="tf6-project-error" class="tf5-error" role="alert">
+          {{ newProjectError }}
+        </p>
+        <button v-if="currentProject" type="button" class="tf5-btn tf6-bulk"
+          :disabled="!plannedInProject"
+          @click="pendingAction = { kind: 'start' }">
+          Усі заплановані завдання «{{ currentProject.title }}» → «У роботі» ({{ plannedInProject }})
+        </button>
+      </section>
+
       <section v-if="showForm" ref="formAnchor" class="tf4-form-section">
         <TaskForm :key="editingId ?? 'new'" :task="editingTask"
-          :existing-titles="existingTitles"
+          :projects="projects" :existing-titles="existingTitles"
           @save="saveTask" @cancel="cancelForm" />
       </section>
 
@@ -186,9 +211,12 @@ function confirmDelete() {
         v-model:search="searchText"
         v-model:status="selectedStatus"
         v-model:priority="selectedPriority"
+        v-model:project="selectedProject"
         v-model:sort="sortOrder"
         v-model:only-active="onlyActive"
-        @reset="resetFilters"
+        v-model:only-without-due="onlyWithoutDue"
+        :projects="projects"
+        @reset="taskStore.resetFilters"
       />
 
       <TaskDetails :task="selectedTask" @close="selectedId = null" />
@@ -200,7 +228,7 @@ function confirmDelete() {
             <h2>Список завдань</h2>
           </div>
           <div class="tf3-counter">
-            Показано: {{ visibleTasks.length }} із {{ taskState.tasks.length }}
+            Показано: {{ visibleTasks.length }} із {{ tasks.length }}
             · виконано {{ visibleDonePercent }}%
           </div>
         </div>
@@ -210,26 +238,23 @@ function confirmDelete() {
             v-for="task in visibleTasks"
             :key="task.id"
             :task="task"
-            :editable="true"
-            @status-change="setTaskStatus"
-            @priority-change="setTaskPriority"
+            :project-title="projectStore.projectTitle(task.projectId)"
+            @status-change="taskStore.setTaskStatus"
+            @priority-change="taskStore.setTaskPriority"
             @task-select="selectedId = $event"
             @edit="startEdit"
             @delete="handleDelete"
           />
         </div>
-
-        <!-- Додаткове завдання 5: окремий стан для повністю порожнього списку -->
-        <div v-else-if="!taskState.tasks.length" class="tf5-empty">
+        <div v-else-if="!tasks.length" class="tf5-empty">
           <p>Список завдань порожній: усі записи видалено.</p>
           <button type="button" class="tf5-btn tf5-btn--primary" @click="startCreate">
             Створити перше завдання
           </button>
         </div>
-
         <div v-else class="tf5-empty">
           <p>За поточними умовами завдань не знайдено.</p>
-          <button type="button" class="tf5-btn" @click="resetFilters">
+          <button type="button" class="tf5-btn" @click="taskStore.resetFilters">
             Показати всі завдання
           </button>
         </div>
@@ -237,11 +262,13 @@ function confirmDelete() {
     </div>
 
     <ConfirmDialog
-      :open="deletingTask !== null"
-      title="Видалити завдання?"
-      :message="deletingTask ? `Завдання «${deletingTask.title}» буде видалено. Дію не можна скасувати.` : ''"
-      @confirm="confirmDelete"
-      @cancel="deletingId = null"
+      :open="dialog !== null"
+      :title="dialog?.title"
+      :message="dialog?.message"
+      :confirm-text="dialog?.confirmText"
+      :danger="pendingAction?.kind === 'delete'"
+      @confirm="confirmAction"
+      @cancel="pendingAction = null"
     />
 
     <AppTabbar active="tasks" />

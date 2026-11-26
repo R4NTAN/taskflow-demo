@@ -77,3 +77,7 @@
   .tf4-form-panel { padding: 16px; }
   .tf4-form-heading h2 { font-size: 19px; }
 }
+
+/* Framework7 задає button { width: 100% } — повертаємо природну ширину кнопок форми */
+.tf4-close, .tf4-save, .tf4-cancel { width: auto; flex: 0 0 auto; }
+.tf4-form-heading > div { min-width: 0; }

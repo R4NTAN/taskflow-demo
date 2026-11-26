@@ -6,6 +6,7 @@ const props = defineProps({
   title: { type: String, default: 'Підтвердження' },
   message: { type: String, default: '' },
   confirmText: { type: String, default: 'Видалити' },
+  danger: { type: Boolean, default: true },
 })
 const emit = defineEmits(['confirm', 'cancel'])
 
@@ -29,7 +30,8 @@ watch(() => props.open, async (open) => {
       <div class="tf5-actions">
         <button ref="cancelButton" type="button" class="tf5-btn"
           @click="emit('cancel')">Скасувати</button>
-        <button type="button" class="tf5-btn tf5-btn--danger"
+        <button type="button" class="tf5-btn"
+          :class="danger ? 'tf5-btn--danger' : 'tf5-btn--primary'"
           @click="emit('confirm')">{{ confirmText }}</button>
       </div>
     </div>

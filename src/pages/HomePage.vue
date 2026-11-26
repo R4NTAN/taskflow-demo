@@ -1,36 +1,38 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import AppTabbar from '../components/AppTabbar.vue'
 import TaskCard from '../components/TaskCard.vue'
 import TaskCounter from '../components/TaskCounter.vue'
 import TaskDetails from '../components/TaskDetails.vue'
-import { taskState, setTaskStatus, setTaskPriority } from '../store/tasks'
+import { useTasksStore } from '../store/tasks'
+import { useProjectsStore } from '../store/projects'
 import '../css/task-components.css'
+import '../css/task-list.css'
 
+const taskStore = useTasksStore()
+const projectStore = useProjectsStore()
+
+// state і getters деструктуруємо через storeToRefs(), щоб зберегти реактивність.
+const {
+  tasks,
+  totalTasks,
+  plannedTasks,
+  progressTasks,
+  completedTasks,
+  completedPercent,
+  activeTasks,
+} = storeToRefs(taskStore)
+const { projectCount, projectStats } = storeToRefs(projectStore)
+
+// Обране для перегляду деталей завдання потрібне лише цій сторінці.
 const selectedId = ref(null)
-
-const totalTasks = computed(() => taskState.tasks.length)
-const countBy = (status) => taskState.tasks.filter((t) => t.status === status).length
-const plannedTasks = computed(() => countBy('todo'))
-const progressTasks = computed(() => countBy('progress'))
-const completedTasks = computed(() => countBy('done'))
-const completedPercent = computed(() =>
-  totalTasks.value ? Math.round((completedTasks.value / totalTasks.value) * 100) : 0)
-
 const selectedTask = computed(() =>
-  taskState.tasks.find((t) => t.id === selectedId.value) || null)
+  tasks.value.find((task) => task.id === selectedId.value) ?? null)
 
-const activeTasks = computed(() => {
-  const order = { high: 0, medium: 1, low: 2 }
-  return taskState.tasks
-    .filter((t) => t.status !== 'done')
-    .sort((a, b) => order[a.priority] - order[b.priority])
-    .slice(0, 3)
-})
-
-function handleStatusChange(payload) { setTaskStatus(payload) }
-function handlePriorityChange(payload) { setTaskPriority(payload) }
-function handleTaskSelect(id) { selectedId.value = id }
+function projectTitleFor(task) {
+  return projectStore.projectTitle(task.projectId)
+}
 </script>
 
 <template>
@@ -43,7 +45,7 @@ function handleTaskSelect(id) { selectedId.value = id }
       <section class="tf3-hero">
         <div class="tf3-eyebrow">TASKFLOW / DASHBOARD</div>
         <h1>Панель керування</h1>
-        <p>Контролюйте виконання завдань та їхні пріоритети.</p>
+        <p>Контролюйте виконання завдань і пріоритети. Проєктів: {{ projectCount }}.</p>
       </section>
 
       <section class="tf3-stat-grid">
@@ -63,6 +65,24 @@ function handleTaskSelect(id) { selectedId.value = id }
         </div>
       </section>
 
+      <!-- Додаткові завдання 2–3: проєкти, невиконані завдання та відсоток -->
+      <section class="tf5-panel" aria-label="Проєкти">
+        <h2>Проєкти</h2>
+        <ul class="tf6-home-projects">
+          <li v-for="project in projectStats" :key="project.id" class="tf6-home-project">
+            <div class="tf6-home-project-head">
+              <strong>{{ project.title }}</strong>
+              <span>Невиконаних: {{ project.openCount }} · виконано {{ project.donePercent }}%</span>
+            </div>
+            <div class="tf3-progress-track" role="progressbar" aria-valuemin="0"
+              aria-valuemax="100" :aria-valuenow="project.donePercent"
+              :aria-label="`Виконання проєкту ${project.title}`">
+              <div class="tf3-progress-fill" :style="{ width: project.donePercent + '%' }"></div>
+            </div>
+          </li>
+        </ul>
+      </section>
+
       <TaskDetails :task="selectedTask" @close="selectedId = null" />
 
       <section class="tf3-section">
@@ -71,9 +91,16 @@ function handleTaskSelect(id) { selectedId.value = id }
           <f7-button href="/tasks/" outline small>Переглянути всі</f7-button>
         </div>
         <div v-if="activeTasks.length" class="tf3-task-grid">
-          <TaskCard v-for="task in activeTasks" :key="task.id" :task="task"
-            @status-change="handleStatusChange" @priority-change="handlePriorityChange"
-            @task-select="handleTaskSelect" />
+          <TaskCard
+            v-for="task in activeTasks"
+            :key="task.id"
+            :task="task"
+            :project-title="projectTitleFor(task)"
+            :show-management-actions="false"
+            @status-change="taskStore.setTaskStatus"
+            @priority-change="taskStore.setTaskPriority"
+            @task-select="selectedId = $event"
+          />
         </div>
         <div v-else class="tf3-empty">Наразі всі завдання виконані.</div>
       </section>

@@ -5,7 +5,8 @@ import PriorityBadge from './PriorityBadge.vue'
 
 const props = defineProps({
   task: { type: Object, required: true },
-  editable: { type: Boolean, default: false },
+  projectTitle: { type: String, default: 'Загальні' },
+  showManagementActions: { type: Boolean, default: true },
 })
 const emit = defineEmits(['status-change', 'priority-change', 'task-select', 'edit', 'delete'])
 
@@ -66,14 +67,15 @@ function changePriority() {
         </div>
         <span v-if="categoryText" class="tf4-category">{{ categoryText }}</span>
         <div class="tf3-meta-date">Термін: {{ formattedDate }}</div>
+        <div class="tf3-meta-date tf6-card-project">Проєкт: {{ projectTitle }}</div>
       </div>
       <div class="tf3-card-actions tf5-card-actions">
         <button type="button" class="tf3-action tf3-action--primary" @click="changeStatus">{{ statusActionText }}</button>
         <button type="button" class="tf3-action" @click="changePriority">Змінити пріоритет</button>
         <button type="button" class="tf3-action tf3-action--ghost" @click="selectTask">Деталі</button>
-        <button v-if="editable" type="button" class="tf3-action"
+        <button v-if="showManagementActions" type="button" class="tf3-action"
           @click="emit('edit', task.id)">Редагувати</button>
-        <button v-if="editable" type="button" class="tf3-action tf5-danger"
+        <button v-if="showManagementActions" type="button" class="tf3-action tf5-danger"
           @click="emit('delete', task.id)">Видалити</button>
       </div>
     </f7-card-content>

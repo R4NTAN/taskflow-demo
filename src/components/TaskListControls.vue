@@ -5,6 +5,9 @@ defineProps({
   priority: { type: String, default: 'all' },
   sort: { type: String, default: 'newest' },
   onlyActive: { type: Boolean, default: false },
+  onlyWithoutDue: { type: Boolean, default: false },
+  project: { type: String, default: 'all' },
+  projects: { type: Array, required: true },
 })
 
 const emit = defineEmits([
@@ -13,6 +16,8 @@ const emit = defineEmits([
   'update:priority',
   'update:sort',
   'update:onlyActive',
+  'update:onlyWithoutDue',
+  'update:project',
   'reset',
 ])
 </script>
@@ -57,6 +62,16 @@ const emit = defineEmits([
       </label>
 
       <label>
+        Проєкт
+        <select :value="project" @change="emit('update:project', $event.target.value)">
+          <option value="all">Усі проєкти</option>
+          <option v-for="item in projects" :key="item.id" :value="item.id">
+            {{ item.title }}
+          </option>
+        </select>
+      </label>
+
+      <label>
         Сортування
         <select :value="sort" @change="emit('update:sort', $event.target.value)">
           <option value="newest">Спочатку нові</option>
@@ -73,6 +88,13 @@ const emit = defineEmits([
         <input type="checkbox" :checked="onlyActive"
           @change="emit('update:onlyActive', $event.target.checked)" />
         Тільки невиконані
+      </label>
+
+      <!-- ПЗ 2/9, додаткове завдання 5 -->
+      <label class="tf5-toggle">
+        <input type="checkbox" :checked="onlyWithoutDue"
+          @change="emit('update:onlyWithoutDue', $event.target.checked)" />
+        Лише без терміну
       </label>
     </div>
 

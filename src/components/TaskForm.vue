@@ -4,6 +4,7 @@ import { computed, reactive, ref } from 'vue'
 const props = defineProps({
   task: { type: Object, default: null },
   existingTitles: { type: Array, default: () => [] },
+  projects: { type: Array, required: true },
 })
 const emit = defineEmits(['save', 'cancel'])
 
@@ -14,6 +15,7 @@ const defaults = () => ({
   priority: props.task?.priority ?? 'medium',
   dueDate: props.task?.dueDate ?? '',
   category: props.task?.category || 'study',
+  projectId: props.task?.projectId ?? 'general',
 })
 
 // Копіюємо поля: форма не змінює вихідний об'єкт до натискання «Зберегти».
@@ -75,6 +77,9 @@ const errors = computed(() => {
   if (!['low', 'medium', 'high'].includes(form.priority)) {
     result.priority = 'Оберіть коректний пріоритет.'
   }
+  if (!props.projects.some((project) => project.id === form.projectId)) {
+    result.projectId = 'Оберіть проєкт зі списку.'
+  }
   if (!['study', 'work', 'personal'].includes(form.category)) {
     result.category = 'Оберіть категорію.'
   }
@@ -88,6 +93,9 @@ const errors = computed(() => {
   }
   return result
 })
+
+const projectName = computed(() =>
+  props.projects.find((project) => project.id === form.projectId)?.title ?? '')
 
 const titleLeft = computed(() => 80 - form.title.length)
 const descriptionLeft = computed(() => 300 - form.description.length)
@@ -103,6 +111,7 @@ function submitForm() {
     priority: form.priority,
     dueDate: form.dueDate,
     category: form.category,
+    projectId: form.projectId,
   })
 }
 
@@ -178,6 +187,18 @@ function resetForm() {
       </div>
 
       <div class="tf4-field">
+        <label for="tf4-project">Проєкт <span class="tf4-required" aria-hidden="true">*</span></label>
+        <select id="tf4-project" v-model="form.projectId" aria-required="true"
+          :aria-invalid="showErrors && !!errors.projectId"
+          aria-describedby="tf4-project-error">
+          <option v-for="project in projects" :key="project.id" :value="project.id">
+            {{ project.title }}
+          </option>
+        </select>
+        <p v-if="showErrors && errors.projectId" id="tf4-project-error" class="tf4-error">{{ errors.projectId }}</p>
+      </div>
+
+      <div class="tf4-field">
         <label for="tf4-category">Категорія <span class="tf4-required" aria-hidden="true">*</span></label>
         <select id="tf4-category" v-model="form.category" aria-required="true"
           :aria-invalid="showErrors && !!errors.category"
@@ -202,7 +223,7 @@ function resetForm() {
       <div class="tf4-preview tf4-field--wide" aria-live="polite">
         <strong>Попередній перегляд</strong>
         <p>{{ form.title || 'Назва нового завдання' }}</p>
-        <span>{{ statusLabels[form.status] }} · {{ priorityLabels[form.priority] }} · {{ categoryLabels[form.category] }}</span>
+        <span>{{ statusLabels[form.status] }} · {{ priorityLabels[form.priority] }} · {{ categoryLabels[form.category] }} · {{ projectName }}</span>
       </div>
 
       <div class="tf4-actions tf4-field--wide">
