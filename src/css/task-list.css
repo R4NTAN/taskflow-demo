@@ -1,0 +1,144 @@
+/* Практична робота 2/8. Доповнення до наявних стилів TaskFlow. */
+.tf5-panel {
+  margin: 22px 0;
+  padding: 20px;
+  border: 1px solid #28435f;
+  border-radius: 16px;
+  background: #13243a;
+  color: #edf4ff;
+}
+.tf5-panel h2 {
+  margin: 0 0 18px;
+  font-size: 19px;
+  color: #ffffff;
+}
+.tf5-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.tf5-controls-grid label {
+  display: grid;
+  gap: 7px;
+  color: #d7e4f5;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tf5-controls-grid input[type="search"],
+.tf5-controls-grid select {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #39526f;
+  border-radius: 9px;
+  background: #0c1728;
+  color: #f0f7ff;
+  font: inherit;
+  font-size: 14px;
+  color-scheme: dark;
+}
+.tf5-controls-grid input:focus-visible,
+.tf5-controls-grid select:focus-visible {
+  outline: 2px solid #49bce7;
+  outline-offset: 2px;
+}
+.tf5-search { grid-column: 1 / -1; }
+.tf5-search-row { display: flex; gap: 10px; }
+.tf5-search-row input { flex: 1; }
+.tf5-toggle {
+  display: flex !important;
+  align-items: center;
+  gap: 10px !important;
+  min-height: 44px;
+  cursor: pointer;
+}
+.tf5-toggle input { width: 20px; height: 20px; accent-color: #35b4e5; }
+
+.tf5-actions,
+.tf5-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tf5-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid #526c8c;
+  border-radius: 9px;
+  background: #203550;
+  color: #eff7ff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tf5-btn--primary {
+  border-color: #39afe0;
+  background: #168fbd;
+  color: #ffffff;
+}
+.tf5-btn--danger {
+  border-color: #d26d7a;
+  background: #8e2f3d;
+  color: #ffffff;
+}
+.tf5-btn:hover { filter: brightness(1.12); }
+.tf5-btn:focus-visible { outline: 2px solid #83e9ff; outline-offset: 3px; }
+.tf5-new { margin-top: 18px; }
+.tf5-danger {
+  border-color: #b85d6a !important;
+  color: #ffb6be !important;
+}
+.tf5-empty {
+  padding: 26px;
+  border: 1px dashed #527090;
+  border-radius: 14px;
+  text-align: center;
+  color: #dae7f6;
+}
+
+/* Діалог підтвердження видалення */
+.tf5-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(3, 9, 18, 0.72);
+}
+.tf5-dialog {
+  width: min(420px, 100%);
+  padding: 22px;
+  border: 1px solid #b85d6a;
+  border-radius: 16px;
+  background: #13243a;
+  color: #edf4ff;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+.tf5-dialog h2 { margin: 0 0 10px; font-size: 19px; color: #fff; }
+.tf5-dialog p { margin: 0 0 20px; color: #c9d8ea; line-height: 1.5; }
+.tf5-dialog .tf5-actions { justify-content: flex-end; }
+
+@media (max-width: 680px) {
+  .tf5-controls-grid { grid-template-columns: 1fr; }
+  .tf5-panel { padding: 16px; }
+  .tf5-search { grid-column: auto; }
+}
+
+/* Framework7 задає button { width: 100% } — повертаємо природну ширину */
+.tf5-search-row .tf5-btn { flex: 0 0 auto; width: auto; }
+.tf5-panel > .tf5-btn,
+.tf5-new,
+.tf5-empty .tf5-btn,
+.tf5-dialog .tf5-btn { width: auto; }
+.tf5-card-actions .tf3-action { flex: 1 1 calc(50% - 10px); width: auto; }
+.tf5-card-actions .tf3-action--primary { flex-basis: 100%; }

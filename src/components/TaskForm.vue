@@ -78,9 +78,9 @@ const errors = computed(() => {
   if (!['study', 'work', 'personal'].includes(form.category)) {
     result.category = 'Оберіть категорію.'
   }
-  if (!isValidDate(form.dueDate)) {
+  if (form.dueDate && !isValidDate(form.dueDate)) {
     result.dueDate = 'Укажіть коректну дату завершення.'
-  } else if (form.dueDate < todayString() &&
+  } else if (form.dueDate && form.dueDate < todayString() &&
     // Додаткове завдання 2: минулу дату забороняємо для нових завдань
     // і для змінених дат; стара дата редагованого завдання лишається дозволеною.
     !(isEditing.value && form.dueDate === props.task.dueDate)) {
@@ -190,9 +190,8 @@ function resetForm() {
       </div>
 
       <div class="tf4-field">
-        <label for="tf4-date">Дата завершення <span class="tf4-required" aria-hidden="true">*</span></label>
-        <input id="tf4-date" v-model="form.dueDate" type="date" required
-          aria-required="true"
+        <label for="tf4-date">Дата завершення</label>
+        <input id="tf4-date" v-model="form.dueDate" type="date"
           :aria-invalid="showErrors && !!errors.dueDate"
           aria-describedby="tf4-date-error" />
         <p v-if="showErrors && errors.dueDate" id="tf4-date-error" class="tf4-error">
