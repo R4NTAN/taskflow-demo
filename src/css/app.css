@@ -50,7 +50,7 @@
 .app-tabbar .toolbar-inner { max-width: 800px; margin: 0 auto; }
 .app-tabbar .link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; color: #64748b; text-transform: none; }
 .app-tabbar .link .icon { font-size: 22px; }
-.app-tab-label { font-size: 11px; white-space: nowrap; }
+.app-tab-label { font-size: 11px; line-height: 1.2; white-space: nowrap; }
 .app-tabbar .app-link-active { color: var(--taskflow-primary); }
 
 @media (max-width: 360px) {
@@ -90,3 +90,8 @@
 
 .task-card__title { margin: 0 0 8px; font-size: 16px; color: var(--app-text); }
 .task-card__description { margin: 0; font-size: 13px; line-height: 1.5; color: var(--app-muted); }
+
+/* Панель вкладок закріплена (slot fixed): залишаємо під неї місце внизу сторінки. */
+.app-tabbar ~ .page-content {
+  padding-bottom: calc(64px + 16px + var(--f7-safe-area-bottom, 0px));
+}

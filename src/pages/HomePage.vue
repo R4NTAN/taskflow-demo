@@ -106,6 +106,8 @@ function projectTitleFor(task) {
       </section>
     </div>
 
-    <AppTabbar active="home" />
+    <!-- slot fixed: панель вкладок закріплена внизу, а не прокручується з вмістом -->
+
+    <template #fixed><AppTabbar active="home" /></template>
   </f7-page>
 </template>

@@ -27,7 +27,9 @@
       </div>
     </div>
 
-    <AppTabbar active="about" />
+    <!-- slot fixed: панель вкладок закріплена внизу, а не прокручується з вмістом -->
+
+    <template #fixed><AppTabbar active="about" /></template>
   </f7-page>
 </template>
 

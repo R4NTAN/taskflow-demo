@@ -9,9 +9,12 @@ import TaskListControls from '../components/TaskListControls.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import { useTasksStore } from '../store/tasks'
 import { useProjectsStore } from '../store/projects'
+import { persistenceState, retrySave, replaceAllData } from '../services/persistence'
+import { buildExport, downloadJson, validateImport } from '../services/transfer'
 import '../css/task-components.css'
 import '../css/task-form.css'
 import '../css/task-list.css'
+import '../css/persistence.css'
 
 const taskStore = useTasksStore()
 const projectStore = useProjectsStore()
@@ -28,7 +31,7 @@ const {
   onlyActive,
   onlyWithoutDue,
 } = storeToRefs(taskStore)
-const { projects, projectStats } = storeToRefs(projectStore)
+const { projects, projectStats, nextProjectId } = storeToRefs(projectStore)
 
 // Локальний стан: іншим сторінкам він не потрібен.
 const showForm = ref(false)
@@ -38,8 +41,22 @@ const feedback = ref('')
 const selectedId = ref(null)
 const newProjectTitle = ref('')
 const newProjectError = ref('')
-// Діалог підтвердження: { kind: 'delete' | 'start', id }
+// Діалог підтвердження: { kind: 'delete' | 'start' | 'import', ... }
 const pendingAction = ref(null)
+const fileInput = ref(null)
+const importErrors = ref([])
+
+const saveMessage = computed(() => {
+  if (persistenceState.status === 'loading') return 'Завантаження локальних даних...'
+  if (persistenceState.status === 'saving') return 'Збереження змін у IndexedDB...'
+  if (persistenceState.status === 'saved') return 'Усі зміни збережено в цьому браузері.'
+  return persistenceState.error || 'Помилка локального збереження.'
+})
+
+// Додаткове завдання 4: час останнього успішного збереження (metadata.lastSavedAt).
+const lastSavedText = computed(() => persistenceState.lastSavedAt
+  ? persistenceState.lastSavedAt.toLocaleString('uk-UA')
+  : '—')
 
 const editingTask = computed(() =>
   tasks.value.find((task) => task.id === editingId.value) ?? null)
@@ -67,6 +84,13 @@ const dialog = computed(() => {
       title: 'Видалити завдання?',
       message: `Завдання «${task.title}» буде видалено. Дію не можна скасувати.`,
       confirmText: 'Видалити',
+    }
+  }
+  if (action.kind === 'import') {
+    return {
+      title: 'Замінити дані імпортованими?',
+      message: `Поточні ${tasks.value.length} завдань і ${projects.value.length} проєктів буде замінено на ${action.snapshot.tasks.length} завдань і ${action.snapshot.projects.length} проєктів з файлу «${action.fileName}».`,
+      confirmText: 'Замінити дані',
     }
   }
   return currentProject.value && {
@@ -136,8 +160,46 @@ function confirmAction() {
     return
   }
 
+  if (action.kind === 'import') {
+    cancelForm()
+    selectedId.value = null
+    taskStore.resetFilters()
+    replaceAllData(action.snapshot)
+    feedback.value = `Імпортовано ${action.snapshot.tasks.length} завдань і ${action.snapshot.projects.length} проєктів.`
+    return
+  }
+
   const changed = taskStore.startProjectTasks(selectedProject.value)
   feedback.value = `У роботу взято завдань: ${changed}.`
+}
+
+function exportData() {
+  const data = buildExport(tasks.value, projects.value, nextProjectId.value)
+  downloadJson(data, `taskflow-export-${data.exportedAt.slice(0, 10)}.json`)
+  feedback.value = `Експортовано ${data.tasks.length} завдань і ${data.projects.length} проєктів.`
+}
+
+async function importData(event) {
+  const file = event.target.files?.[0]
+  event.target.value = ''
+  importErrors.value = []
+  if (!file) return
+  let parsed
+  try {
+    parsed = JSON.parse(await file.text())
+  } catch {
+    importErrors.value = ['Файл не є коректним JSON.']
+    return
+  }
+  const result = validateImport(parsed)
+  if (!result.ok) {
+    importErrors.value = result.errors
+    if (result.total > result.errors.length) {
+      importErrors.value.push(`… і ще ${result.total - result.errors.length} помилок.`)
+    }
+    return
+  }
+  pendingAction.value = { kind: 'import', snapshot: result.snapshot, fileName: file.name }
 }
 
 function createProject() {
@@ -155,18 +217,47 @@ function createProject() {
 
 <template>
   <f7-page name="tasks" class="tf3-page">
-    <f7-navbar title="Мої завдання" />
+    <f7-navbar title="Мої завдання">
+      <f7-nav-right><f7-link href="/settings/">Сховище</f7-link></f7-nav-right>
+    </f7-navbar>
     <div class="tf3-container">
       <section class="tf3-hero">
         <div class="tf3-eyebrow">TASKFLOW / TASK MANAGER</div>
         <h1>Керування завданнями і проєктами</h1>
-        <p>Pinia забезпечує спільний стан між вкладками без перезавантаження.</p>
+        <p>Pinia керує станом, IndexedDB зберігає завдання та проєкти локально.</p>
         <button type="button" class="tf5-btn tf5-btn--primary tf5-new" @click="startCreate">
           + Додати завдання
         </button>
       </section>
 
+      <section
+        class="tf7-persistence"
+        :class="`tf7-persistence--${persistenceState.status}`"
+        role="status"
+        aria-live="polite"
+      >
+        <strong>Локальне збереження</strong>
+        <span>{{ saveMessage }}</span>
+        <button v-if="persistenceState.canRetry" type="button" class="tf5-btn" @click="retrySave">
+          Повторити збереження
+        </button>
+        <small>Останнє збереження: {{ lastSavedText }}</small>
+      </section>
+
       <p v-if="feedback" class="tf4-feedback" role="status">{{ feedback }}</p>
+
+      <section class="tf5-panel" aria-label="Експорт та імпорт">
+        <h2>Резервна копія</h2>
+        <div class="tf7-data-actions">
+          <button type="button" class="tf5-btn" @click="exportData">Експорт JSON</button>
+          <button type="button" class="tf5-btn" @click="fileInput?.click()">Імпорт JSON</button>
+          <input ref="fileInput" class="tf7-file" type="file" accept="application/json,.json"
+            tabindex="-1" aria-hidden="true" @change="importData" />
+        </div>
+        <ul v-if="importErrors.length" class="tf7-import-errors" role="alert">
+          <li v-for="item in importErrors" :key="item">{{ item }}</li>
+        </ul>
+      </section>
 
       <section class="tf5-panel tf6-project-panel" aria-label="Проєкти">
         <h2>Мої проєкти</h2>
@@ -266,11 +357,13 @@ function createProject() {
       :title="dialog?.title"
       :message="dialog?.message"
       :confirm-text="dialog?.confirmText"
-      :danger="pendingAction?.kind === 'delete'"
+      :danger="pendingAction?.kind !== 'start'"
       @confirm="confirmAction"
       @cancel="pendingAction = null"
     />
 
-    <AppTabbar active="tasks" />
+    <!-- slot fixed: панель вкладок закріплена внизу, а не прокручується з вмістом -->
+
+    <template #fixed><AppTabbar active="tasks" /></template>
   </f7-page>
 </template>
