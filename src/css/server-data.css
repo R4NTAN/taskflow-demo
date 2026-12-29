@@ -39,3 +39,28 @@
 .sd-account span { min-width: 0; overflow-wrap: anywhere; }
 .sd-tabs { margin-top: 18px; }
 .sd-tabs .tf3-filter-button { width: auto; }
+
+/* Практична 2/15: Kanban-дошка з чергою змін */
+.kb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 22px 0 16px; }
+.kb-state { display: inline-flex; align-items: center; gap: 8px; color: #d7e4f5; font-size: 14px; font-weight: 600; }
+.kb-state::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #4fcf9a; }
+.kb-state.is-offline::before { background: #e7b04b; }
+.kb-message { margin: 0 0 16px; color: #9fb3ca; font-size: 14px; }
+/* повідомлення над колонками */
+.kb-bar ~ .sd-message { margin: 0 0 16px; }
+.kb-issue { margin: 0 0 16px; padding: 14px 16px; border: 1px solid #b49346; border-radius: 12px;
+  background: #3f341a; color: #ffe6ad; font-size: 14px; line-height: 1.5; }
+.kb-issue p { margin: 0 0 10px; }
+.kb-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.kb-column { min-height: 150px; padding: 16px; border: 1px solid #28435f; border-radius: 16px; background: #13243a; }
+.kb-column h2 { display: flex; justify-content: space-between; margin: 0 0 14px; color: #fff; font-size: 17px; }
+.kb-column h2 span { color: #9fb3ca; font-weight: 500; }
+.kb-cards { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.kb-card { padding: 14px; border: 1px solid #28435f; border-radius: 12px; background: #0f1d31; }
+.kb-card.is-pending { border-color: #b49346; }
+.kb-card h3 { margin: 0 0 8px; color: #fff; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.kb-card .sd-form select:disabled { opacity: 0.6; }
+.kb-tag { display: inline-block; margin-bottom: 10px; padding: 4px 10px; border-radius: 20px;
+  background: #59401e; color: #ffdc93; font-size: 12px; font-weight: 700; }
+.kb-empty { margin: 0; color: #9fb3ca; font-size: 14px; }
+@media (max-width: 820px) { .kb-columns { grid-template-columns: 1fr; } .kb-column { min-height: 0; } }

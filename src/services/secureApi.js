@@ -6,8 +6,8 @@ export const session = {
   clear: () => sessionStorage.removeItem(key),
 };
 
-export async function api(path, method = 'GET', data) {
-  const token = session.get();
+// token передається явно, коли дія належить конкретній сесії (синхронізація дошки).
+export async function api(path, method = 'GET', data, token = session.get()) {
   const response = await fetch(`/api${path}`, {
     method,
     cache: 'no-store',
@@ -24,7 +24,8 @@ export async function api(path, method = 'GET', data) {
     const error = new Error(result?.error ?? 'Request failed');
     error.status = response.status;
     error.retryAfter = Number(response.headers.get('Retry-After')) || null;
-    if (response.status === 401 && !path.startsWith('/auth/login')) {
+    if (response.status === 401 && !path.startsWith('/auth/login')
+      && session.get() === token) {
       session.clear();
       window.dispatchEvent(new Event('taskflow:unauthorized'));
     }

@@ -1,8 +1,9 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { useAuthStore } from './store/auth.js';
 import { describeError } from './services/secureApi.js';
 import AuthPage from './pages/AuthPage.vue';
+import KanbanPage from './pages/KanbanPage.vue';
 import SecureWorkspace from './pages/SecureWorkspace.vue';
 import './css/task-components.css';
 import './css/task-list.css';
@@ -11,7 +12,10 @@ import './css/server-data.css';
 const auth = useAuthStore();
 const error = ref('');
 const leaving = ref(false);
+const view = ref('board');
 const unauthorized = () => auth.expire();
+// Після зміни акаунта завжди починаємо з дошки.
+watch(() => auth.user?.id, () => { view.value = 'board'; });
 
 async function restore() {
   error.value = '';
@@ -46,7 +50,16 @@ onUnmounted(() => window.removeEventListener('taskflow:unauthorized', unauthoriz
               <button type="button" class="tf5-btn" :disabled="leaving" @click="logout">Вийти</button>
             </div>
             <p v-if="error" class="sd-message" role="alert">{{ error }}</p>
-            <SecureWorkspace v-if="auth.authenticated" :key="auth.user.id" />
+            <template v-if="auth.authenticated">
+              <div class="tf5-actions sd-tabs" role="group" aria-label="Екран">
+                <button type="button" class="tf3-filter-button" :class="{ 'is-active': view === 'board' }"
+                  :aria-pressed="view === 'board'" @click="view = 'board'">Дошка</button>
+                <button type="button" class="tf3-filter-button" :class="{ 'is-active': view === 'workspace' }"
+                  :aria-pressed="view === 'workspace'" @click="view = 'workspace'">Завдання і проєкти</button>
+              </div>
+              <KanbanPage v-if="view === 'board'" :key="auth.user.id" :owner="auth.user.id" />
+              <SecureWorkspace v-else :key="auth.user.id" />
+            </template>
             <button v-else-if="error" type="button" class="tf5-btn tf5-new" @click="restore">Повторити</button>
             <AuthPage v-else />
           </template>
