@@ -27,3 +27,15 @@
 .sd-status { min-height: 20px; margin: 14px 0 0; color: #9fb3ca; font-size: 13px; }
 @media (max-width: 820px) { .sd-grid { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .sd-row, .sd-tools { grid-template-columns: 1fr; } }
+
+/* Практична 2/14: вхід, акаунт і приватний робочий простір */
+.sd-auth { max-width: 440px; margin: 32px auto; }
+.sd-auth h1 { margin: 0 0 18px; color: #fff; font-size: 24px; }
+.sd-hint { margin: -6px 0 0; color: #9fb3ca; font-size: 12px; line-height: 1.5; }
+.sd-notice { margin: 0 0 16px; padding: 12px 15px; border: 1px solid #b49346; border-radius: 10px;
+  background: #3f341a; color: #ffe6ad; font-size: 14px; line-height: 1.5; }
+.sd-form .sd-message { margin: 0; }
+.sd-account { display: flex; align-items: center; justify-content: space-between; gap: 14px; color: #d7e4f5; font-size: 14px; }
+.sd-account span { min-width: 0; overflow-wrap: anywhere; }
+.sd-tabs { margin-top: 18px; }
+.sd-tabs .tf3-filter-button { width: auto; }
