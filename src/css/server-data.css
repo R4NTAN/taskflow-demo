@@ -1,0 +1,29 @@
+/* Практична 2/13: екран серверних даних. Палітра та кнопки — з попередніх робіт. */
+.sd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; align-items: start; }
+.sd-form { display: grid; gap: 14px; }
+.sd-form fieldset { display: contents; }
+.sd-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.sd-form label, .sd-tools label { display: grid; gap: 7px; color: #d7e4f5; font-size: 13px; font-weight: 600; }
+.sd-form input, .sd-form textarea, .sd-form select, .sd-tools input, .sd-tools select {
+  box-sizing: border-box; display: block; width: 100%; min-width: 0; min-height: 44px;
+  padding: 10px 12px; border: 1px solid #46617d; border-radius: 9px;
+  background: #0c1728; color: #f0f7ff; font: inherit; font-size: 14px; font-weight: 400; color-scheme: dark;
+}
+.sd-form textarea { min-height: 76px; resize: vertical; }
+.sd-form input::placeholder, .sd-form textarea::placeholder, .sd-tools input::placeholder { color: #8fa7bf; }
+.sd-form :is(input, textarea, select):focus-visible,
+.sd-tools :is(input, select):focus-visible { outline: 2px solid #49bce7; outline-offset: 2px; }
+.sd-page .tf5-btn { width: auto; }
+.sd-page .tf5-btn:disabled { opacity: 0.5; cursor: default; }
+.sd-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 20px 0 0;
+  padding-top: 18px; border-top: 1px solid #28435f; }
+.sd-list { display: grid; gap: 12px; margin: 18px 0 0; padding: 0; list-style: none; }
+.sd-item { padding: 14px 16px; border: 1px solid #28435f; border-radius: 12px; background: #0f1d31; }
+.sd-item h3 { margin: 0; color: #fff; font-size: 16px; overflow-wrap: anywhere; }
+.sd-item p { margin: 6px 0 0; color: #aabbd0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.sd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 12px; color: #aabbd0; font-size: 12px; }
+.sd-message { margin: 18px 0 0; padding: 12px 15px; border: 1px solid #bb5c68; border-radius: 10px;
+  background: #482938; color: #ffd9dd; font-size: 14px; }
+.sd-status { min-height: 20px; margin: 14px 0 0; color: #9fb3ca; font-size: 13px; }
+@media (max-width: 820px) { .sd-grid { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .sd-row, .sd-tools { grid-template-columns: 1fr; } }
