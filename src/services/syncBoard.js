@@ -15,9 +15,13 @@ export async function syncBoard(owner, token) {
         decisions.push({ edit });
       } catch (error) {
         if (![404, 409].includes(error.status)) throw error;
-        decisions.push({ edit, issue: error.status === 409
-          ? 'Статус змінився в іншому вікні.'
-          : 'Завдання більше недоступне.' });
+        decisions.push({
+          edit,
+          issueStatus: error.status,
+          issue: error.status === 409
+            ? 'Статус змінився в іншому вікні.'
+            : 'Завдання більше недоступне.',
+        });
       }
     }
     const rows = await api('/tasks', 'GET', undefined, token);

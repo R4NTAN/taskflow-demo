@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { discard, enqueue, readBoard } from '../services/boardDb.js';
 import { describeError, session } from '../services/secureApi.js';
+import { isStatusConflict } from '../services/statusConflict.js';
 import { syncBoard } from '../services/syncBoard.js';
 
 const props = defineProps({ owner: { type: String, required: true } });
@@ -20,6 +21,7 @@ const loaded = ref(false);
 const error = ref('');
 
 const issues = computed(() => pending.value.filter((edit) => edit.issue));
+const conflictCount = computed(() => pending.value.filter(isStatusConflict).length);
 // Намір накладається поверх підтвердженого знімка; у разі конфлікту показуємо стан сервера.
 const board = computed(() => cards.value.map((card) => {
   const edit = pending.value.find((item) => item.taskId === card.id);
@@ -112,7 +114,7 @@ onUnmounted(() => {
 <template>
   <div class="kb-bar">
     <span class="kb-state" :class="{ 'is-offline': !online }" role="status">
-      {{ online ? 'Онлайн' : 'Офлайн' }} · У черзі: {{ pending.length }}
+      {{ online ? 'Онлайн' : 'Офлайн' }} · У черзі: {{ pending.length }} · Конфліктів: {{ conflictCount }}
     </span>
     <button type="button" class="tf5-btn" :disabled="syncing || !online" @click="sync">
       {{ syncing ? 'Синхронізація…' : 'Синхронізувати' }}
